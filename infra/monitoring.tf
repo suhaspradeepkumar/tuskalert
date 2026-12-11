@@ -56,10 +56,10 @@ resource "aws_cloudwatch_dashboard" "main" {
       {
         type = "metric", x = 0, y = 0, width = 12, height = 6
         properties = {
-          title   = "Photos waiting vs workers running"
-          region  = var.region
-          stat    = "Maximum"
-          period  = 60
+          title  = "Photos waiting vs workers running"
+          region = var.region
+          stat   = "Maximum"
+          period = 60
           metrics = [
             ["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", local.q, { label = "Waiting in queue" }],
             ["ECS/ContainerInsights", "RunningTaskCount", "ClusterName", aws_ecs_cluster.main.name, "ServiceName", aws_ecs_service.worker.name, { label = "Workers running", yAxis = "right" }]
