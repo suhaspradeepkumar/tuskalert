@@ -1,0 +1,5 @@
+{
+  "cam-01": {"name": "Sample camera 1, forest edge near farmland", "lat": 11.6650, "lon": 76.6280},
+  "cam-02": {"name": "Sample camera 2, waterhole trail", "lat": 11.6912, "lon": 76.5871},
+  "cam-03": {"name": "Sample camera 3, village boundary", "lat": 11.7234, "lon": 76.6455}
+}

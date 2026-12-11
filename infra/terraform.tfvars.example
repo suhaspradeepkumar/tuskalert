@@ -1,0 +1,5 @@
+# Copy to terraform.tfvars and edit. terraform.tfvars is git-ignored.
+github_repo = "your-github-username/tuskalert"
+alert_email = "you@example.com"
+region      = "ap-south-1"
+max_workers = 5

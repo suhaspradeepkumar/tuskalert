@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TuskAlert · Wildlife alert console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c1a13;--panel:#13261c;--panel2:#183024;--line:#24402f;--ink:#eef3e8;--mute:#9db3a3;--sand:#e8d9b5;--alert:#ff6a45;--ok:#45d08f;--warn:#f3c64b;--r:10px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif}
+h1,h2,h3{margin:0;font-weight:700;line-height:1.1}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 24px;border-bottom:1px solid var(--line);background:#0a1510}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand svg{width:34px;height:34px}
+.brand h1{font-size:22px;letter-spacing:.2px}
+.brand small{display:block;color:var(--mute);font-weight:500;font-size:13px}
+.pill{display:flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--line);border-radius:99px;font-size:13px;font-weight:600;background:var(--panel)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mute)}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--alert)}
+.dot.pulse{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+main{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:22px;padding:22px 24px;max-width:1500px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+aside{display:grid;gap:16px;align-content:start}
+label.f{display:grid;gap:5px;font-size:13px;font-weight:600;color:var(--mute)}
+select{min-height:44px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:15px}
+.drop{margin-top:12px;border:2px dashed #3a5b46;border-radius:var(--r);padding:26px 14px;text-align:center;background:var(--panel2);transition:.15s}
+.drop.over{border-color:var(--sand);background:#1f3a2b}
+.drop strong{display:block;font-size:16px}
+.drop span{color:var(--mute);font-size:13px}
+.btn{display:block;width:100%;min-height:44px;border-radius:8px;border:0;font-weight:700;font-size:15px;margin-top:10px}
+.btn.main{background:var(--sand);color:#18261d}
+.btn.sec{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--panel2);border-radius:8px;padding:12px}
+.stat b{display:block;font-size:34px;line-height:1}
+.stat span{font-size:13px;color:var(--mute);font-weight:600}
+.stat.a b{color:var(--alert)}
+
+.flow h3,.panel h3{font-size:14px;color:var(--mute);font-weight:600;margin-bottom:10px}
+.steps{display:grid;gap:6px}
+.step{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:var(--panel2);font-size:14px}
+.step i{font-style:normal;width:22px;text-align:center}
+.step em{margin-left:auto;font-style:normal;color:var(--mute);font-size:13px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.step.on{outline:1px solid var(--sand);background:#21402f}
+.step.on em{color:var(--sand)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#183024" stroke="#e8d9b5" stroke-width="2"/><path d="M10 25c0-7 4-12 10-12s10 5 10 12h-3c0-3-1-5-3-5v7h-3v-6h-2v6h-3v-7c-2 0-3 2-3 5z" fill="#e8d9b5"/><path d="M14 19c-3 1-4 4-3 7" stroke="#e8d9b5" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+    <div><h1>TuskAlert</h1><small>Camera-trap wildlife alert console</small></div>
+  </div>
+  <div class="pill"><span class="dot pulse" id="mdot"></span><span id="mtxt">Loading AI model…</span></div>
+  <div class="pill"><span class="dot" id="tdot"></span><span id="ttxt">Telegram</span></div>
+  <div class="pill"><span class="dot" id="qdot"></span><span id="qtxt">Queue empty</span></div>
+</header>
+
+<main>
+<aside>
+  <section class="panel">
+    <h3>Send photos from a camera</h3>
+    <label class="f">Camera
+      <select id="cam"></select>
+    </label>
+    <div class="drop" id="drop">
+      <strong>Drop camera-trap photos here</strong>
+      <span>JPG or PNG, up to 25 MB each</span>
+      <button class="btn main" id="pick" type="button">Choose photos</button>
+      <input type="file" id="file" accept=".jpg,.jpeg,.png" multiple hidden>
+    </div>
+    <button class="btn sec" id="scan" type="button">Process photos folder</button>
+  </section>
+
+  <section class="panel">
+    <div class="stats">
+      <div class="stat"><b class="num" id="sProc">0</b><span>Photos checked</span></div>
+      <div class="stat a"><b class="num" id="sAlert">0</b><span>Alerts raised</span></div>
+      <div class="stat"><b class="num" id="sAvg">–</b><span>Avg AI time</span></div>
+      <div class="stat"><b class="num" id="sErr">0</b><span>Failed photos</span></div>
+    </div>
+  </section>
+
+  <section class="panel flow">
+    <h3>Pipeline, live</h3>
+    <div class="steps">
+      <div class="step" id="f1"><i>📷</i>Upload<em id="f1t">waiting for photos</em></div>
+      <div class="step" id="f2"><i>📬</i>Queue<em id="f2t">0 waiting</em></div>
+      <div class="step" id="f3"><i>🧠</i>AI worker<em id="f3t">idle</em></div>
+      <div class="step" id="f4"><i>🗂️</i>Sightings log<em id="f4t">0 saved</em></div>
+      <div class="step" id="f5"><i>📱</i>Telegram<em id="f5t">off</em></div>
+    </div>
+  </section>
+
+  <button class="btn sec" id="clear" type="button">Clear history</button>
+</aside>
+
+<style>
+.feed{display:grid;gap:18px;align-content:start}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;min-height:300px}
+.hero.alert{border-color:var(--alert)}
+.hero img{width:100%;height:100%;object-fit:cover;display:block;background:#000;cursor:zoom-in;max-height:440px}
+.hero .info{padding:20px;display:flex;flex-direction:column;gap:10px}
+.tag{align-self:flex-start;padding:4px 10px;border-radius:99px;font-size:13px;font-weight:700;background:var(--panel2);color:var(--mute)}
+.tag.alert{background:var(--alert);color:#1a0e09}
+.tag.ok{background:#1f4430;color:var(--ok)}
+.tag.err{background:#4a2a1a;color:var(--warn)}
+.hero h2{font-size:clamp(24px,3vw,34px)}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
+.meta dt{color:var(--mute)}.meta dd{margin:0}
+.meta a{color:var(--sand)}
+.empty{display:grid;place-items:center;text-align:center;padding:40px;color:var(--mute);grid-column:1/-1}
+.empty h2{color:var(--ink);font-size:26px;margin-bottom:8px}
+@media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}}
+
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar h3{font-size:18px;margin-right:auto}
+.tab{min-height:38px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:transparent;font-weight:600;font-size:14px}
+.tab[aria-pressed=true]{background:var(--sand);color:#18261d;border-color:var(--sand)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;cursor:pointer;text-align:left;padding:0;display:flex;flex-direction:column}
+.card.alert{border-color:#7a3726}
+.card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#000}
+.card .b{padding:10px 12px;display:grid;gap:4px}
+.card .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .s{font-size:13px;color:var(--mute)}
+.card .noimg{aspect-ratio:4/3;display:grid;place-items:center;background:#1b1410;color:var(--warn);font-weight:700}
+
+dialog{border:0;padding:0;background:transparent;max-width:min(1100px,95vw)}
+dialog::backdrop{background:rgba(0,0,0,.8)}
+dialog img{max-width:100%;max-height:85vh;display:block;border-radius:8px}
+dialog p{color:#fff;margin:8px 0 0;font-size:14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--sand);color:#18261d;padding:10px 18px;border-radius:8px;font-weight:700;opacity:0;transition:.2s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+<section class="feed">
+  <article class="hero" id="hero">
+    <div class="empty"><div><h2>No sightings yet</h2>Drop a camera-trap photo on the left, or press “Process photos folder”.</div></div>
+  </article>
+  <div class="bar">
+    <h3>Sightings</h3>
+    <button class="tab" data-f="all" aria-pressed="true" type="button">All</button>
+    <button class="tab" data-f="alert" aria-pressed="false" type="button">Alerts</button>
+    <button class="tab" data-f="none" aria-pressed="false" type="button">No alert</button>
+    <button class="tab" data-f="error" aria-pressed="false" type="button">Failed</button>
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
+</main>
+
+<dialog id="dlg"><img id="dimg" alt=""><p id="dcap"></p></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+let filter = "all", sightings = [], lastCount = -1, uploading = 0, telegramOn = false;
+
+const kindLabel = s => s.kind === "error" ? "Failed" : s.alert ? (s.kind === "person_night" ? "Person at night" : "Animal detected") : "No alert";
+const tagClass = s => s.kind === "error" ? "err" : s.alert ? "alert" : "ok";
+const pct = v => v == null ? "–" : Math.round(v * 100) + "%";
+const time = iso => { try { return new Date(iso).toLocaleString([], {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}); } catch(e) { return iso || ""; } };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 2200); }
+
+function openImg(s){ if (!s.image) return; $("dimg").src = s.image; $("dimg").alt = s.name; $("dcap").textContent = `${s.name} · ${s.camera_name} · ${s.reason}`; $("dlg").showModal(); }
+$("dlg").addEventListener("click", () => $("dlg").close());
+
+function renderHero(){
+  const h = $("hero"); h.replaceChildren(); h.className = "hero";
+  const s = sightings.find(x => x.alert) || sightings[0];
+  if (!s) { const e = el("div", "empty"); const d = el("div"); d.append(el("h2", null, "No sightings yet"), "Drop a camera-trap photo on the left, or press “Process photos folder”."); e.append(d); h.append(e); return; }
+  if (s.alert) h.classList.add("alert");
+  if (s.image) { const img = el("img"); img.src = s.image; img.alt = s.name; img.onclick = () => openImg(s); h.append(img); }
+  else h.append(el("div", "card noimg", "Photo could not be read"));
+  const info = el("div", "info");
+  info.append(el("span", "tag " + tagClass(s), s.alert ? "Latest alert" : kindLabel(s)));
+  info.append(el("h2", null, s.alert ? kindLabel(s) : s.name));
+  info.append(el("div", null, s.reason));
+  const dl = el("dl", "meta");
+  const row = (k, v) => { dl.append(el("dt", null, k)); const dd = el("dd"); if (v instanceof Node) dd.append(v); else dd.textContent = v; dl.append(dd); };
+  row("Photo", s.name);
+  row("Camera", s.camera_name);
+  if (s.map) { const a = el("a", null, "Open map"); a.href = s.map; a.target = "_blank"; a.rel = "noopener"; row("Location", a); }
+  row("Seen", time(s.photo_time || s.processed_at));
+  if (s.best != null) row("Confidence", pct(s.best));
+  if (s.ms != null) row("AI time", (s.ms / 1000).toFixed(1) + " s");
+  row("Telegram", s.telegram === "sent" ? "Sent ✓" : s.telegram === "failed" ? "Failed to send" : telegramOn ? "Not needed" : "Not set up");
+  info.append(dl);
+  h.append(info);
+}
+
+function renderGrid(){
+  const g = $("grid"); g.replaceChildren();
+  const list = sightings.filter(s => filter === "all" || (filter === "alert" ? s.alert : filter === "error" ? s.kind === "error" : (!s.alert && s.kind !== "error")));
+  if (!list.length) { g.append(el("div", "empty", filter === "all" ? "Processed photos will appear here." : "Nothing in this view yet.")); return; }
+  for (const s of list) {
+    const c = el("button", "card" + (s.alert ? " alert" : "")); c.type = "button";
+    if (s.image) { const img = el("img"); img.loading = "lazy"; img.src = s.image; img.alt = s.name; c.append(img); }
+    else c.append(el("div", "noimg", "Unreadable file"));
+    const b = el("div", "b");
+    b.append(el("span", "tag " + tagClass(s), kindLabel(s) + (s.best != null ? " · " + pct(s.best) : "")));
+    b.append(el("div", "n", s.name));
+    b.append(el("div", "s", `${s.camera_name} · ${time(s.processed_at)}`));
+    c.append(b);
+    c.onclick = () => openImg(s);
+    g.append(c);
+  }
+}
+
+function setDot(id, cls, pulse){ const d = $(id); d.className = "dot " + (cls || "") + (pulse ? " pulse" : ""); }
+
+async function poll(){
+  try {
+    const st = await (await fetch("/api/status")).json();
+    telegramOn = st.telegram;
+    const mt = { loading: "Loading AI model…", ready: st.detector + " ready", fake: "Fake detector (no AI)", failed: "AI model failed to load" }[st.model];
+    $("mtxt").textContent = mt; setDot("mdot", st.model === "ready" ? "ok" : st.model === "failed" ? "bad" : "warn", st.model === "loading");
+    $("ttxt").textContent = st.telegram ? "Telegram on" : "Telegram off"; setDot("tdot", st.telegram ? "ok" : "");
+    const busy = st.waiting + (st.current ? 1 : 0);
+    $("qtxt").textContent = busy ? `${busy} in progress` : "Queue empty"; setDot("qdot", busy ? "warn" : "ok", busy > 0);
+    $("sProc").textContent = st.processed; $("sAlert").textContent = st.alerts; $("sErr").textContent = st.errors;
+    $("sAvg").textContent = st.avg_ms ? (st.avg_ms / 1000).toFixed(1) + "s" : "–";
+    if (!$("cam").options.length) for (const c of st.cameras) { const o = el("option", null, c.name); o.value = c.id; $("cam").append(o); }
+    $("scan").textContent = `Process photos folder (${st.photos_folder})`; $("scan").disabled = !st.photos_folder;
+    $("f1t").textContent = uploading ? `sending ${uploading}…` : "waiting for photos";
+    $("f2t").textContent = `${st.waiting} waiting`;
+    $("f3t").textContent = st.current ? st.current : st.model === "loading" ? "loading model" : "idle";
+    $("f4t").textContent = `${st.processed} saved`;
+    $("f5t").textContent = st.telegram ? `${st.alerts} alerts` : "off";
+    $("f1").classList.toggle("on", uploading > 0); $("f2").classList.toggle("on", st.waiting > 0);
+    $("f3").classList.toggle("on", !!st.current);
+    if (st.processed !== lastCount) {
+      lastCount = st.processed;
+      sightings = await (await fetch("/api/sightings")).json();
+      renderHero(); renderGrid();
+      $("f4").classList.add("on"); setTimeout(() => $("f4").classList.remove("on"), 900);
+    }
+  } catch (e) {
+    $("mtxt").textContent = "Dashboard server not reachable"; setDot("mdot", "bad");
+  }
+  setTimeout(poll, 1200);
+}
+
+async function upload(files){
+  const imgs = [...files].filter(f => /\.(jpe?g|png)$/i.test(f.name));
+  if (!imgs.length) return toast("Only JPG or PNG photos");
+  for (const f of imgs) {
+    uploading++;
+    try {
+      const r = await fetch(`/api/upload?name=${encodeURIComponent(f.name)}&camera=${encodeURIComponent($("cam").value)}`, { method: "POST", body: f });
+      if (!r.ok) toast((await r.json()).error || "Upload failed");
+    } catch (e) { toast("Upload failed"); }
+    uploading--;
+  }
+  toast(`${imgs.length} photo${imgs.length > 1 ? "s" : ""} sent to the queue`);
+}
+
+$("pick").onclick = () => $("file").click();
+$("file").onchange = e => { upload(e.target.files); e.target.value = ""; };
+const drop = $("drop");
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => upload(e.dataTransfer.files));
+$("scan").onclick = async () => { const r = await (await fetch("/api/scan", { method: "POST" })).json(); toast(`${r.queued} photos sent to the queue`); };
+$("clear").onclick = async () => { await fetch("/api/clear", { method: "POST" }); lastCount = -1; toast("History cleared"); };
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  filter = b.dataset.f;
+  document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  renderGrid();
+});
+poll();
+}
+</script>
+</body>
+</html>

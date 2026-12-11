@@ -1,0 +1,95 @@
+{
+  // TuskAlert one-click tasks. Open the repo folder in VS Code, then: Terminal > Run Task...
+  // Needs: Docker Desktop running, and the image built once with "TuskAlert: Build Docker image".
+  // Python tasks expect a virtual environment at .venv (see README, "Run it locally").
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "TuskAlert 0: Start dashboard (UI)",
+      "detail": "Then open http://localhost:8000",
+      "type": "process",
+      "command": "docker",
+      "args": [
+        "run", "--rm", "--name", "tuskalert-dashboard", "--user", "root", "-p", "8000:8000",
+        "-v", "${workspaceFolder}/worker/tuskalert:/app/tuskalert",
+        "-v", "${workspaceFolder}/photos:/photos:ro",
+        "-v", "${workspaceFolder}/out:/data",
+        "tuskalert-worker", "python", "-m", "tuskalert.web"
+      ],
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "TuskAlert 0b: Start dashboard + Telegram",
+      "detail": "Reads TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID from .env",
+      "type": "process",
+      "command": "docker",
+      "args": [
+        "run", "--rm", "--name", "tuskalert-dashboard", "--user", "root", "-p", "8000:8000",
+        "--env-file", "${workspaceFolder}/.env",
+        "-v", "${workspaceFolder}/worker/tuskalert:/app/tuskalert",
+        "-v", "${workspaceFolder}/photos:/photos:ro",
+        "-v", "${workspaceFolder}/out:/data",
+        "tuskalert-worker", "python", "-m", "tuskalert.web"
+      ],
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "TuskAlert: Stop dashboard",
+      "type": "process",
+      "command": "docker",
+      "args": ["rm", "-f", "tuskalert-dashboard"],
+      "problemMatcher": []
+    },
+    {
+      "label": "TuskAlert 1: Run tests",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/bin/python",
+      "windows": { "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe" },
+      "args": ["-m", "pytest", "-v"],
+      "options": { "cwd": "${workspaceFolder}/worker" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "TuskAlert 2: Detect animals (real AI)",
+      "type": "process",
+      "command": "docker",
+      "args": [
+        "run", "--rm", "--user", "root",
+        "-v", "${workspaceFolder}/photos:/photos:ro",
+        "-v", "${workspaceFolder}/out:/out",
+        "tuskalert-worker", "python", "-m", "tuskalert.local", "/photos", "--out", "/out"
+      ],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "TuskAlert 3: Detect + send Telegram alerts",
+      "type": "process",
+      "command": "docker",
+      "args": [
+        "run", "--rm", "--user", "root",
+        "--env-file", "${workspaceFolder}/.env",
+        "-v", "${workspaceFolder}/photos:/photos:ro",
+        "-v", "${workspaceFolder}/out:/out",
+        "tuskalert-worker", "python", "-m", "tuskalert.local", "/photos", "--out", "/out", "--send"
+      ],
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "TuskAlert: Build Docker image",
+      "detail": "First build downloads about 3 GB",
+      "type": "process",
+      "command": "docker",
+      "args": ["build", "-t", "tuskalert-worker", "${workspaceFolder}/worker"],
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    }
+  ]
+}

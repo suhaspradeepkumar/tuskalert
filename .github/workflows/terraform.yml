@@ -1,0 +1,40 @@
+name: Terraform checks
+
+on:
+  pull_request:
+    paths: ["infra/**", ".github/workflows/terraform.yml"]
+  push:
+    branches: [main]
+    paths: ["infra/**", ".github/workflows/terraform.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Format
+        # Warns instead of failing; run `terraform fmt -recursive` locally to fix.
+        run: terraform fmt -check -recursive -diff || echo "::warning::Terraform files need formatting (terraform fmt -recursive)"
+
+      - name: Validate (no AWS credentials needed)
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+
+      - name: Security scan of the infrastructure code
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: infra
+          severity: CRITICAL,HIGH
+          exit-code: "0"
